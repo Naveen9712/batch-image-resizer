@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Batch Image Resizer</title>
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+    <header class="top">
+        <div class="mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="M21 3l-7 7" />
+                <path d="M3 21l7-7" />
+            </svg>
+        </div>
+        <div>
+            <h1>Batch Image Resizer</h1>
+            <p id="tagline">Resize to 400 × 150 on a white background, in bulk.</p>
+        </div>
+        <span class="badge" title="No uploads. Images never leave this device.">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            Processed locally in your browser
+        </span>
+    </header>
+
+    <main class="layout">
+        <!-- Settings -->
+        <aside class="panel" aria-label="Output settings">
+            <h2>Output settings</h2>
+
+            <div class="field">
+                <div class="field-label">
+                    <span>Size</span>
+                    <button type="button" class="link-btn" id="resetSize" hidden>Reset to 400 × 150</button>
+                </div>
+                <div class="size-row">
+                    <input class="num" id="w" type="number" min="1" max="8000" inputmode="numeric" aria-label="Width in pixels">
+                    <span class="x">×</span>
+                    <input class="num" id="h" type="number" min="1" max="8000" inputmode="numeric" aria-label="Height in pixels">
+                    <span class="unit">px</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="field-label"><span>Fit</span></div>
+                <div class="seg" role="radiogroup" aria-label="Fit mode">
+                    <label><input type="radio" name="fit" value="contain"><span>Fit</span></label>
+                    <label><input type="radio" name="fit" value="cover"><span>Fill</span></label>
+                    <label><input type="radio" name="fit" value="stretch"><span>Stretch</span></label>
+                </div>
+                <p class="hint" id="fitHint"></p>
+                <div class="sub" id="padRow">
+                    <div class="field-label"><span style="font-weight:500">Padding</span><span class="val" id="padVal"></span></div>
+                    <input type="range" id="padding" min="0" max="40" step="1" aria-label="Padding in pixels">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="field-label"><span>Background colour</span></div>
+                <div class="color-row">
+                    <input type="color" id="bg" aria-label="Background colour">
+                    <input class="num" id="bgHex" type="text" maxlength="7" spellcheck="false" aria-label="Background colour hex" style="font-family:ui-monospace,Menlo,Consolas,monospace">
+                    <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+                    <button type="button" class="swatch" data-color="#000000" style="background:#000000" aria-label="Black"></button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="switch">
+                    <span>Replace plain background</span>
+                    <input type="checkbox" id="removeBg"><span class="track" aria-hidden="true"></span>
+                </label>
+                <p class="hint">Swaps a solid-colour backdrop (grey studio shots, off-white scans) for your background colour. Busy photo backgrounds are left as they are.</p>
+                <div class="sub" id="tolRow">
+                    <div class="field-label"><span style="font-weight:500">Tolerance</span><span class="val" id="tolVal"></span></div>
+                    <input type="range" id="tol" min="1" max="60" step="1" aria-label="Background tolerance">
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="switch">
+                    <span>Trim empty edges</span>
+                    <input type="checkbox" id="trim"><span class="track" aria-hidden="true"></span>
+                </label>
+                <p class="hint">Crops surrounding blank space first, so logos fill the frame.</p>
+            </div>
+
+            <div class="field">
+                <div class="field-label"><span>Format</span></div>
+                <div class="seg" role="radiogroup" aria-label="Output format">
+                    <label><input type="radio" name="format" value="jpeg"><span>JPG</span></label>
+                    <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+                    <label><input type="radio" name="format" value="webp"><span>WebP</span></label>
+                </div>
+                <div class="sub" id="qualityRow">
+                    <div class="field-label"><span style="font-weight:500">Quality</span><span class="val" id="qVal"></span></div>
+                    <input type="range" id="quality" min="40" max="100" step="1" aria-label="Quality">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="field-label">
+                    <span>File names</span>
+                    <button type="button" class="link-btn" id="resetName" hidden>Reset</button>
+                </div>
+                <div class="name-row">
+                    <input class="num" id="namePattern" type="text" spellcheck="false" autocomplete="off" maxlength="150" aria-label="File name pattern" aria-describedby="patternHint">
+                    <span class="unit" id="patternExt">.png</span>
+                </div>
+                <div class="tokens" role="group" aria-label="Insert a token">
+                    <button type="button" class="token" data-token="{name}" title="Original file name">{name}</button>
+                    <button type="button" class="token" data-token="{w}" title="Output width">{w}</button>
+                    <button type="button" class="token" data-token="{h}" title="Output height">{h}</button>
+                    <button type="button" class="token" data-token="{n}" title="Position in the list (01, 02…)">{n}</button>
+                </div>
+                <p class="hint" id="patternPreview"></p>
+                <p class="hint" id="patternHint">Applies to every image. To rename a single image, click its name in the list.</p>
+            </div>
+
+            <div class="field">
+                <button type="button" class="link-btn" id="resetAll">Reset all settings</button>
+            </div>
+        </aside>
+
+        <!-- Work area -->
+        <section class="work">
+            <label class="drop" id="drop">
+                <input type="file" id="fileInput" accept="image/*" multiple>
+                <span class="icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <path d="M17 8l-5-5-5 5" />
+                        <path d="M12 3v12" />
+                    </svg>
+                </span>
+                <span>
+                    <strong id="dropTitle">Drop images here or click to browse</strong><br>
+                    <span class="small" id="dropSub">Select as many as you like (100+ is fine). JPG, PNG, WebP, GIF, SVG, BMP. You can also paste with Ctrl / ⌘ + V.</span>
+                </span>
+            </label>
+
+            <div class="toolbar" id="toolbar" hidden>
+                <div class="stats">
+                    <div class="stats-text" id="statsText"></div>
+                    <div class="bar" id="bar"><i></i></div>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn primary" id="zipBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <path d="M7 10l5 5 5-5" />
+                            <path d="M12 15V3" />
+                        </svg>
+                        <span id="zipLabel">Download all (ZIP)</span>
+                    </button>
+                    <button type="button" class="btn ghost-danger" id="clearBtn">Clear all</button>
+                </div>
+            </div>
+
+            <ul class="grid" id="grid" aria-live="polite"></ul>
+        </section>
+    </main>
+
+    <div class="drag-overlay" id="dragOverlay">
+        <div>Drop images to resize</div>
+    </div>
+
+    <dialog id="viewer" aria-labelledby="vTitle">
+        <div class="dlg-head">
+            <h3 id="vTitle"></h3>
+            <button type="button" class="btn icon" id="vClose" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div class="dlg-body">
+            <div class="pane">
+                <div class="pane-label"><span>Original</span><span id="vOrigMeta"></span></div>
+                <div class="pane-img"><img id="vOrig" alt="Original image"></div>
+            </div>
+            <div class="pane">
+                <div class="pane-label"><span>Result</span><span id="vOutMeta"></span></div>
+                <div class="pane-img"><img id="vOut" alt="Processed image"></div>
+            </div>
+        </div>
+        <div class="dlg-foot">
+            <label class="fname" for="vName">
+                <span class="fname-label">Save as</span>
+                <input id="vName" type="text" spellcheck="false" autocomplete="off" maxlength="150">
+                <span class="fname-ext" id="vExt"></span>
+            </label>
+            <button type="button" class="btn primary" id="vDownload">Download</button>
+        </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+
+
+</body>
+
+</html>
